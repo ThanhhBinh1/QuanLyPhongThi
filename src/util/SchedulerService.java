@@ -118,17 +118,22 @@ public class SchedulerService {
         try (Connection conn = DBConnection.getConnection()) {
             conn.createStatement().execute("SET FOREIGN_KEY_CHECKS=0;");
 
-            String sqlCB = "INSERT INTO CanBo (MaGV, HoTen, DonViCongTac) VALUES (?,?,?) ON DUPLICATE KEY UPDATE HoTen=VALUES(HoTen)";
+            // Đã fix: Bổ sung NgaySinh vào câu lệnh SQL
+            String sqlCB = "INSERT INTO CanBo (MaGV, HoTen, NgaySinh, DonViCongTac) " +
+                           "VALUES (?,?,?,?) ON DUPLICATE KEY UPDATE " +
+                           "HoTen=VALUES(HoTen), NgaySinh=VALUES(NgaySinh), DonViCongTac=VALUES(DonViCongTac)";
             try (PreparedStatement ps = conn.prepareStatement(sqlCB)) {
                 for (CanBo c : dsCB) {
                     ps.setString(1, c.getMaGV());
                     ps.setString(2, c.getHoTen());
-                    ps.setString(3, c.getDonViCongTac());
+                    ps.setString(3, c.getNgaySinh()); // Lấy ngày sinh chuẩn YYYY-MM-DD từ Model
+                    ps.setString(4, c.getDonViCongTac());
                     ps.addBatch();
                 }
                 ps.executeBatch();
             }
 
+            // Đã fix: Khóa chặt 2 cột PhongThi và DiaDiem, tránh insert nhầm vào ID
             String sqlP = "INSERT INTO PhongThi (PhongThi, DiaDiem) VALUES (?,?) ON DUPLICATE KEY UPDATE DiaDiem=VALUES(DiaDiem)";
             try (PreparedStatement ps = conn.prepareStatement(sqlP)) {
                 for (PhongThi p : dsP) {

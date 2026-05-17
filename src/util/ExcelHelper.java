@@ -4,6 +4,7 @@ import model.*;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import java.text.SimpleDateFormat;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -145,8 +146,22 @@ public class ExcelHelper {
     private static String getCellValueAsString(Cell cell) {
         if (cell == null) return "";
         switch (cell.getCellType()) {
-            case STRING: return cell.getStringCellValue().trim();
+            case STRING: 
+                String text = cell.getStringCellValue().trim();
+                // Tự động chuyển chuỗi DD/MM/YYYY sang YYYY-MM-DD cho MySQL
+                if (text.matches("^\\d{2}/\\d{2}/\\d{4}$")) {
+                    String[] parts = text.split("/");
+                    return parts[2] + "-" + parts[1] + "-" + parts[0];
+                }
+                return text;
             case NUMERIC:
+                // Tự động xử lý nếu Excel lưu ngày tháng dưới dạng định dạng Date gốc
+                if (DateUtil.isCellDateFormatted(cell)) {
+                    java.text.SimpleDateFormat sdf = new java.text.SimpleDateFormat("yyyy-MM-dd");
+                    return sdf.format(cell.getDateCellValue());
+                }
+                
+                // Ép số lớn (Mã GV, Phòng) về dạng số nguyên nguyên thủy, tránh bị mã hóa khoa học
                 double value = cell.getNumericCellValue();
                 if (value == Math.floor(value)) {
                     return String.valueOf((long) value);
